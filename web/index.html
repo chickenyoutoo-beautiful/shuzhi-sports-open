@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数智体育 · 单模拟器自用控制台</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-alt: #1e293b;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 18px 16px 40px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding: 14px 18px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 14px; margin-bottom: 16px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+    .brand small { color: var(--muted); font-size: 12px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 12px;
+      background: var(--panel-alt); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
+    .pill.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); }
+    .pill.danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+
+    .grid { display: grid; grid-template-columns: 380px 1fr; gap: 16px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px; font-size: 15px; display: flex;
+      justify-content: space-between; align-items: center;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .field { flex: 1; min-width: 110px; display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; color: var(--muted); }
+    input, select {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      background: #0f172a; color: var(--text); border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    button {
+      padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-alt); color: var(--text); cursor: pointer;
+      font-size: 13px; font-weight: 500; transition: 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #0284c7; }
+    button.primary:hover { background: #0369a1; }
+    button.ok { background: #15803d; border-color: #15803d; }
+    button.warn { background: #b45309; border-color: #b45309; }
+    button.danger { background: #b91c1c; border-color: #b91c1c; }
+    button.active { background: #0369a1; border-color: #38bdf8; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .banner {
+      display: none; padding: 12px 14px; border-radius: 10px; margin-bottom: 12px;
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fde68a; font-size: 13px;
+    }
+    .banner.show { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; text-align: center;
+    }
+    .stat .val { font-size: 18px; font-weight: 700; color: var(--accent); }
+    .stat .lbl { font-size: 11px; color: var(--muted); }
+
+    iframe.map {
+      width: 100%; height: 390px; border: 1px solid var(--border);
+      border-radius: 12px; background: #0f172a;
+    }
+    .logbox {
+      height: 210px; overflow-y: auto; background: #090e1a;
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; color: #cbd5e1;
+    }
+    .logbox .line { margin-bottom: 4px; word-break: break-all; }
+    .logbox .warn { color: #fbbf24; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; }
+    footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>数智体育 · 单模拟器自用控制台</h1>
+        <small id="schoolMeta">加载学校配置中…</small>
+      </div>
+      <div class="pills">
+        <span class="pill" id="pillAdb">ADB: --</span>
+        <span class="pill" id="pillLsp">LSPosed: --</span>
+        <span class="pill" id="pillState">状态: INIT</span>
+        <button id="btnReloadCfg" type="button">重载配置</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- 左栏：设备、账号、跑步控制 -->
+      <div>
+        <div class="card">
+          <h2>模拟器与环境</h2>
+          <div class="row">
+            <button id="btnBoot" type="button">启动 MuMu</button>
+            <button id="btnLspCheck" type="button">检查 LSPosed</button>
+            <button id="btnLspFix" type="button">重启 App 注入</button>
+            <button id="btnPatch" type="button">检测/修补模拟器限制</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>账号登录 <small id="curAcc" style="color:var(--muted);font-weight:400;">未登录</small></h2>
+          <div class="row">
+            <div class="field">
+              <label>学号 / 账号</label>
+              <input id="inAcc" type="text" placeholder="输入本校学号" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label>密码（有本机缓存可留空）</label>
+              <input id="inPwd" type="password" placeholder="仅用于本机模拟器登录" autocomplete="off" />
+            </div>
+          </div>
+          <div class="row">
+            <button id="btnLogin" class="primary" type="button">登录</button>
+            <button id="btnSwitch" type="button">切换账号</button>
+            <button id="btnLogout" class="danger" type="button">退出并清数据</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>跑步控制</h2>
+          <div id="faceBanner" class="banner">
+            <span id="faceMsg">请在入口完成人脸签到</span>
+            <button id="btnRetry" class="warn" type="button">刷脸完成 · 重试</button>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><div class="val" id="stDist">0.00</div><div class="lbl">里程 (km)</div></div>
+            <div class="stat"><div class="val" id="stOcr">--</div><div class="lbl">OCR (km)</div></div>
+            <div class="stat"><div class="val" id="stSpd">0.0</div><div class="lbl">速度 (m/s)</div></div>
+            <div class="stat"><div class="val" id="stTarget">2.0</div><div class="lbl">目标 (km)</div></div>
+          </div>
+
+          <div class="row">
+            <button id="btnStart" class="ok" type="button">开始跑步</button>
+            <button id="btnPause" type="button">暂停</button>
+            <button id="btnResume" type="button">继续</button>
+            <button id="btnFinish" class="danger" type="button">结束跑步</button>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>实时速度 (m/s)</label>
+              <input id="inLiveSpd" type="number" step="0.1" min="0.5" max="4.5" value="2.1" />
+            </div>
+            <div class="field">
+              <label>自动结束目标 (km, 0=不自动)</label>
+              <input id="inStopKm" type="number" step="0.1" min="0" max="30" value="2.0" />
+            </div>
+          </div>
+          <div class="row">
+            <button id="btnSetSpd" type="button">即时调速</button>
+            <button id="btnSetTarget" type="button">保存目标里程</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>实时日志</h2>
+          <div id="logBox" class="logbox"></div>
+        </div>
+      </div>
+
+      <!-- 右栏：校区与轨迹地图、跑步账本 -->
+      <div>
+        <div class="card">
+          <h2>
+            <span>校区与轨迹设计</span>
+            <span id="campusBtns" class="row" style="margin:0;"></span>
+          </h2>
+          <iframe id="mapFrame" class="map" src="/tracker.html"></iframe>
+
+          <div class="row" style="margin-top:12px;">
+            <div class="field">
+              <label>形状</label>
+              <select id="pMode">
+                <option value="stadium">标准操场 (stadium)</option>
+                <option value="ellipse">椭圆 (ellipse)</option>
+                <option value="rect">圆角矩形 (rect)</option>
+                <option value="fence">沿围栏内收 (fence)</option>
+              </select>
+            </div>
+            <div class="field"><label>直道/长轴 a (m)</label><input id="pA" type="number" value="84" /></div>
+            <div class="field"><label>半径/短轴 b (m)</label><input id="pB" type="number" value="38" /></div>
+            <div class="field"><label>旋转角 rot (°)</label><input id="pRot" type="number" value="0" /></div>
+            <div class="field"><label>圈数 laps</label><input id="pLaps" type="number" min="1" max="40" value="6" /></div>
+            <div class="field"><label>速度波动 vary</label><input id="pVary" type="number" step="0.02" min="0" max="0.5" value="0.14" /></div>
+          </div>
+          <div class="row">
+            <button id="btnApply" class="primary" type="button">生成并下发轨迹（钉在起点）</button>
+            <button id="btnPin" type="button">定点在操场中心</button>
+            <button id="btnStopTrack" type="button">停止轨迹回放</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>本地跑步记录</span>
+            <button id="btnLoadRuns" type="button">刷新记录</button>
+          </h2>
+          <table>
+            <thead>
+              <tr><th>时间</th><th>校区</th><th>里程 (km)</th><th>状态</th><th>原因</th></tr>
+            </thead>
+            <tbody id="runsBody">
+              <tr><td colspan="5" style="color:var(--muted);">暂无记录</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      Open Source Single-Emulator Edition · 仅监听 127.0.0.1 · 学校差异由 <code>school_profile.json</code> 驱动
+    </footer>
+  </div>
+
+  <script>
+    let cfg = null;
+    let campuses = {};
+    let curCampus = '';
+    let curCenter = [39.9087, 116.3975];
+    let lastSeq = 0;
+
+    const $ = (id) => document.getElementById(id);
+    const mapFrame = $('mapFrame');
+
+    async function api(path, method = 'GET', body = null) {
+      const opt = { method, headers: {} };
+      if (body !== null) {
+        opt.headers['Content-Type'] = 'application/json';
+        opt.body = JSON.stringify(body);
+      }
+      const res = await fetch(path, opt);
+      return await res.json();
+    }
+
+    function appendLogs(events) {
+      const box = $('logBox');
+      for (const e of events) {
+        const div = document.createElement('div');
+        div.className = 'line' + (e.level === 'warn' ? ' warn' : '');
+        const t = new Date(e.ts * 1000).toLocaleTimeString();
+        div.textContent = `[${t}] ${e.msg}`;
+        box.appendChild(div);
+      }
+      if (events.length) box.scrollTop = box.scrollHeight;
+    }
+
+    function postToMap(msg) {
+      try { mapFrame.contentWindow.postMessage(msg, '*'); } catch (_) {}
+    }
+
+    function renderCampusButtons() {
+      const box = $('campusBtns');
+      box.innerHTML = '';
+      const order = (cfg && cfg.campus_order) || Object.keys(campuses);
+      for (const k of order) {
+        const c = campuses[k];
+        if (!c) continue;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = c.short || c.label || k;
+        if (k === curCampus) b.className = 'active';
+        b.onclick = async () => {
+          const r = await api('/campus', 'POST', { campus: k });
+          if (r.ok) {
+            curCampus = k;
+            fillRouteInputs(r.params || c.default_route);
+            renderCampusButtons();
+            postToMap({ type: 'set_campus', campus: c, params: collectRouteParams() });
+          } else {
+            alert(r.error || '切换校区失败');
+          }
+        };
+        box.appendChild(b);
+      }
+    }
+
+    function fillRouteInputs(p) {
+      if (!p) return;
+      if (p.mode) $('pMode').value = p.mode;
+      if (p.a !== undefined) $('pA').value = p.a;
+      if (p.b !== undefined) $('pB').value = p.b;
+      if (p.rot !== undefined) $('pRot').value = p.rot;
+      if (p.laps !== undefined) $('pLaps').value = p.laps;
+      if (p.vary !== undefined) $('pVary').value = p.vary;
+      if (p.spd !== undefined) $('inLiveSpd').value = p.spd;
+      if (Array.isArray(p.center) && p.center.length >= 2) curCenter = p.center.slice();
+    }
+
+    function collectRouteParams() {
+      return {
+        campus: curCampus,
+        mode: $('pMode').value,
+        a: Number($('pA').value || 84),
+        b: Number($('pB').value || 38),
+        rot: Number($('pRot').value || 0),
+        laps: Number($('pLaps').value || 6),
+        vary: Number($('pVary').value || 0.14),
+        spd: Number($('inLiveSpd').value || 2.1),
+        center: curCenter,
+      };
+    }
+
+    ['pMode', 'pA', 'pB', 'pRot'].forEach((id) => {
+      $(id).addEventListener('input', () => {
+        postToMap({ type: 'update_params', params: collectRouteParams() });
+      });
+    });
+
+    window.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.type === 'center_changed' && Array.isArray(ev.data.center)) {
+        curCenter = ev.data.center;
+      }
+    });
+
+    async function loadConfig() {
+      const j = await api('/api/config');
+      if (!j.ok) return;
+      cfg = j.config;
+      campuses = cfg.campuses || {};
+      $('schoolMeta').textContent = `${cfg.school_name} · 包名: ${cfg.pkg} · ADB: ${cfg.serial}`;
+      const cRes = await api('/campus');
+      if (cRes.ok) {
+        curCampus = cRes.current;
+        fillRouteInputs(cRes.params);
+        renderCampusButtons();
+        postToMap({ type: 'set_campus', campus: campuses[curCampus], params: collectRouteParams() });
+      }
+    }
+
+    async function pollStatus() {
+      try {
+        const s = await api('/status');
+        if (!s) return;
+        $('pillAdb').textContent = s.adb_ok ? 'ADB: 已连接' : 'ADB: 离线';
+        $('pillAdb').className = 'pill ' + (s.adb_ok ? 'ok' : 'danger');
+        $('pillState').textContent = '状态: ' + (s.state || 'INIT');
+        $('pillState').className = 'pill ' + (s.state === 'RUNNING' ? 'ok' : s.need_face ? 'warn' : '');
+        $('curAcc').textContent = s.account ? `当前账号: ${s.account}` : '未登录';
+        $('stDist').textContent = Number(s.distance_km || 0).toFixed(2);
+        $('stOcr').textContent = s.ocr_km > 0 ? Number(s.ocr_km).toFixed(2) : '--';
+        $('stSpd').textContent = Number(s.speed || 0).toFixed(2);
+        $('stTarget').textContent = Number(s.stop_km || 0).toFixed(1);
+
+        const banner = $('faceBanner');
+        if (s.need_face) {
+          $('faceMsg').textContent = s.face_reason || '需要完成人脸签到后点击重试';
+          banner.classList.add('show');
+        } else {
+          banner.classList.remove('show');
+        }
+      } catch (_) {}
+
+      try {
+        const ev = await api('/events?since=' + lastSeq);
+        if (ev.ok && ev.events && ev.events.length) {
+          lastSeq = ev.seq;
+          appendLogs(ev.events);
+        }
+      } catch (_) {}
+
+      try {
+        const tr = await api('/track?limit=300');
+        if (tr.ok) postToMap({ type: 'live_track', points: tr.points || [] });
+      } catch (_) {}
+    }
+
+    async function loadRuns() {
+      const r = await api('/runs?limit=20');
+      const tb = $('runsBody');
+      if (!r.ok || !r.runs || !r.runs.length) {
+        tb.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">暂无记录</td></tr>';
+        return;
+      }
+      tb.innerHTML = r.runs.map((x) => {
+        const t = x.started_at ? new Date(x.started_at * 1000).toLocaleString() : '-';
+        const km = Number(x.effective_km || x.app_km || x.local_km || 0).toFixed(2);
+        return `<tr><td>${t}</td><td>${x.venue || x.campus || '-'}</td><td>${km}</td><td>${x.outcome || '-'}</td><td>${x.end_reason || '-'}</td></tr>`;
+      }).join('');
+    }
+
+    async function checkLsp() {
+      const r = await api('/lsposed/check');
+      $('pillLsp').textContent = r.ok ? 'LSPosed: 已注入' : 'LSPosed: 未就绪';
+      $('pillLsp').className = 'pill ' + (r.ok ? 'ok' : 'warn');
+      return r;
+    }
+
+    $('btnReloadCfg').onclick = async () => { await api('/api/config/reload', 'POST', {}); await loadConfig(); };
+    $('btnBoot').onclick = async () => { const r = await api('/emulator/boot', 'POST', { wait: true }); if (!r.ok) alert(r.error); };
+    $('btnLspCheck').onclick = checkLsp;
+    $('btnLspFix').onclick = async () => { await api('/lsposed/fix', 'POST', {}); await checkLsp(); };
+    $('btnPatch').onclick = async () => { const r = await api('/patch', 'POST', {}); alert('app-service.js 状态: ' + r.sim_state); };
+
+    $('btnLogin').onclick = async () => {
+      const r = await api('/login', 'POST', { account: $('inAcc').value.trim(), password: $('inPwd').value });
+      if (!r.ok) alert(r.reason || r.error || '登录失败');
+    };
+    $('btnSwitch').onclick = async () => {
+      const r = await api('/switch', 'POST', { account: $('inAcc').value.trim(), password: $('inPwd').value });
+      if (!r.ok) alert(r.reason || r.error || '切换失败');
+    };
+    $('btnLogout').onclick = async () => { await api('/logout', 'POST', {}); };
+
+    $('btnApply').onclick = async () => {
+      const r = await api('/sim/apply', 'POST', { params: collectRouteParams() });
+      if (!r.ok) alert(r.reason || r.error || '下发失败');
+    };
+    $('btnPin').onclick = async () => { await api('/sim/pin', 'POST', {}); };
+    $('btnStopTrack').onclick = async () => { await api('/sim/stop', 'POST', {}); };
+
+    $('btnStart').onclick = async () => {
+      const r = await api('/run/start', 'POST', {});
+      if (!r.ok && !r.need_face) alert(r.reason || r.error || '开跑失败');
+    };
+    $('btnRetry').onclick = async () => { await api('/run/retry', 'POST', {}); };
+    $('btnPause').onclick = async () => { await api('/run/pause', 'POST', {}); };
+    $('btnResume').onclick = async () => { await api('/run/resume', 'POST', {}); };
+    $('btnFinish').onclick = async () => { await api('/run/finish', 'POST', { reason: 'manual' }); await loadRuns(); };
+
+    $('btnSetSpd').onclick = async () => { await api('/sim/speed', 'POST', { speed: Number($('inLiveSpd').value || 2.1) }); };
+    $('btnSetTarget').onclick = async () => { await api('/sim/target', 'POST', { km: Number($('inStopKm').value || 2.0) }); };
+    $('btnLoadRuns').onclick = loadRuns;
+
+    mapFrame.addEventListener('load', () => {
+      if (campuses[curCampus]) {
+        postToMap({ type: 'set_campus', campus: campuses[curCampus], params: collectRouteParams() });
+      }
+    });
+
+    loadConfig().then(() => { checkLsp(); loadRuns(); pollStatus(); });
+    setInterval(pollStatus, 2500);
+  </script>
+</body>
+</html>

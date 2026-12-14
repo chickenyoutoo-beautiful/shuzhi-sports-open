@@ -1,0 +1,37 @@
+{
+  "school_name": "Your University Name",
+  "app": {
+    "pkg": "uni.UNIXXXXXXX",
+    "uni_appid": "__UNI__XXXXXXX",
+    "activity": "io.dcloud.PandoraEntry"
+  },
+  "api": {
+    "base_url": "https://ty.example.edu.cn/app",
+    "prefix": "/tyapi/mobile",
+    "valid_min_km": 1.5
+  },
+  "default_campus": "campus_1",
+  "campuses": {
+    "campus_1": {
+      "key": "campus_1",
+      "label": "示例校区操场",
+      "short": "示例校区",
+      "venue": "示例校区运动场",
+      "venue_id": 1,
+      "event_id": 1,
+      "center": [39.908700, 116.397500],
+      "default_route": {
+        "mode": "stadium",
+        "a": 84,
+        "b": 38,
+        "rot": 0,
+        "irr": 0.06,
+        "laps": 6,
+        "spd": 2.1,
+        "vary": 0.14,
+        "cadence": 170
+      },
+      "fence": []
+    }
+  }
+}

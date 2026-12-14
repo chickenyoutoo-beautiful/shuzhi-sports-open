@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Local runtime state & personal data (NEVER commit)
+school_profile.json
+shuzhi_state.json
+shuzhi_state.json.bak
+shuzhi_runs.json
+shuzhi_runs.json.bak
+shuzhi_devices.json
+shuzhi_devices.json.bak
+*.db
+*.db-wal
+*.db-shm
+*.tar
+*.tar.gz
+*.log
+logs/
+backup/
+profiles_cache/
+.env
+.env.*
+
+# Android build artifacts & keystores
+android/shuzhi-tracker/out/
+android/shuzhi-tracker/build/
+android/shuzhi-tracker/*.keystore
+android/shuzhi-tracker/*.jks
+*.apk
+*.idsig
+*.dex
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.bak
+*.bak-*

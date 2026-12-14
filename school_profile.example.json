@@ -1,0 +1,109 @@
+{
+  "version": "1.0",
+  "_comment": "复制本文件为 school_profile.json 并填写本校信息；大部分字段可用 python tools/inspect_ui.py 与 python tools/probe_campus_venues.py 自动探测。",
+  "school_name": "示例高校（请运行 probe 工具生成本校配置）",
+  "app": {
+    "pkg": "uni.UNIEXAMPLE",
+    "uni_appid": "",
+    "activity": "io.dcloud.PandoraEntry"
+  },
+  "api": {
+    "base_url": "",
+    "prefix": "/tyapi/mobile",
+    "valid_min_km": 1.5
+  },
+  "pages": {
+    "home": "pages/index",
+    "login": "pages/login",
+    "exercise": "pages/student/exercise/index",
+    "map": "pages/map/map"
+  },
+  "texts": {
+    "exercise_entry": "课外锻炼",
+    "exercise_ready": "点击一项运动",
+    "venue_list_hint": "运动场",
+    "place_confirm_title": "请确定您的跑步地点",
+    "notice_title": "锻炼须知",
+    "face_keywords": ["人脸", "刷脸", "签到", "身份"],
+    "out_of_window": "请在规定锻炼时段",
+    "session_expired": "登录信息已过期",
+    "emulator_blocked": "应用不能运行到模拟器"
+  },
+  "coords": {
+    "go_btn": [540, 1795],
+    "login_submit": [540, 1062],
+    "agree_checkbox": [286, 1732],
+    "exercise_entry": [195, 660],
+    "run_entry": [70, 226],
+    "venue_item": [540, 1729],
+    "venue_item2": [540, 1806],
+    "venue_ok": [1028, 1500],
+    "place_ok": [775, 1146],
+    "place_reselect": [306, 1146],
+    "notice_ok": [726, 1646],
+    "face_dismiss": [540, 1118],
+    "gate_modal_ok": [540, 1186],
+    "pause_btn": [540, 1795],
+    "stop_btn": [620, 1764],
+    "dialog_ok": [778, 1058],
+    "net_dialog_ok": [843, 1046],
+    "dialog_cancel": [294, 1058],
+    "cancel_btn": [944, 1046],
+    "ok_btn": [812, 1046]
+  },
+  "thresholds": {
+    "go_yellow": {
+      "r_min": 200,
+      "g_min": 120,
+      "g_max": 215,
+      "b_max": 90
+    },
+    "go_min_pixels": 80,
+    "go_scan_pixels": 200,
+    "timer_diff": 0.0012,
+    "timer_diff_max": 0.25,
+    "timer_diff_strong": 0.004,
+    "modal_out_of_window": [0.22, 0.45],
+    "modal_need_face": [0.08, 0.22],
+    "white_ratio": 0.45,
+    "face_timeout": 8.0
+  },
+  "default_campus": "main",
+  "campuses": {
+    "main": {
+      "key": "main",
+      "label": "主校区操场",
+      "short": "主校区",
+      "venue": "主校区运动场",
+      "venue_id": 1,
+      "event_id": 1,
+      "center": [39.908700, 116.397500],
+      "default_route": {
+        "mode": "stadium",
+        "a": 84,
+        "b": 38,
+        "rot": 0,
+        "irr": 0.06,
+        "laps": 6,
+        "spd": 2.1,
+        "vary": 0.14,
+        "cadence": 170
+      },
+      "fence": []
+    }
+  },
+  "exercise_windows": [
+    ["06:00", "22:30"]
+  ],
+  "semester": {
+    "start": "",
+    "end": ""
+  },
+  "runtime": {
+    "serial": "127.0.0.1:16384",
+    "mumu_index": 0,
+    "mumu_manager": "",
+    "profile_dir": "/sdcard/shuzhi_profiles",
+    "status_cache_ttl": 1.2
+  }
+}

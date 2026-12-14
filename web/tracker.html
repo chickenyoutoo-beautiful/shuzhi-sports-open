@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数智轨迹 · 地图预览</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
+    .hud {
+      position: fixed; top: 10px; left: 10px; z-index: 900;
+      background: rgba(15, 23, 42, 0.84); color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 10px;
+      padding: 6px 10px; font-size: 12px; backdrop-filter: blur(8px);
+      display: flex; gap: 10px; align-items: center;
+    }
+    .hud button {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+      border-radius: 6px; padding: 3px 8px; cursor: pointer; font-size: 12px;
+    }
+    .hud button:hover { background: #334155; }
+    .credit {
+      position: fixed; left: 10px; bottom: 8px; z-index: 900;
+      background: rgba(15, 23, 42, 0.72); color: #94a3b8;
+      border-radius: 6px; padding: 2px 7px; font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div class="hud">
+    <span id="coordInfo">拖动红点或点击地图调整中心</span>
+    <button id="btnTile" type="button">切换底图</button>
+    <button id="btnFit" type="button">居中</button>
+  </div>
+  <div class="credit">Leaflet · 高德/OSM 底图</div>
+
+  <script>
+    const DEFAULT_CENTER = [39.908700, 116.397500];
+    const map = L.map('map', { zoomControl: true, attributionControl: false }).setView(DEFAULT_CENTER, 17);
+
+    const gaode = L.tileLayer(
+      'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
+      { subdomains: ['1', '2', '3', '4'], maxZoom: 19 }
+    );
+    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
+    let useOsm = false;
+    gaode.addTo(map);
+
+    let fenceLayer = null;
+    let previewLayer = null;
+    let liveLayer = null;
+    let runnerMarker = null;
+    let centerMarker = L.marker(DEFAULT_CENTER, { draggable: true }).addTo(map);
+
+    let curParams = { mode: 'stadium', a: 84, b: 38, rot: 0, center: DEFAULT_CENTER.slice() };
+
+    function updateCoordLabel(lat, lng) {
+      document.getElementById('coordInfo').textContent =
+        `中心: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    }
+
+    function genPreviewRing(p) {
+      const a = Math.max(5, Number(p.a || 84));
+      const b = Math.max(5, Number(p.b || 38));
+      const rot = (Number(p.rot || 0) * Math.PI) / 180;
+      const mode = p.mode || 'stadium';
+      const ctr = Array.isArray(p.center) && p.center.length >= 2 ? p.center : DEFAULT_CENTER;
+      const cLat = Number(ctr[0]), cLng = Number(ctr[1]);
+      const mLat = 111320.0;
+      const mLon = Math.max(1e-3, 111320.0 * Math.cos((cLat * Math.PI) / 180));
+      const base = [];
+
+      if (mode === 'ellipse') {
+        const n = 120;
+        for (let i = 0; i < n; i++) {
+          const t = (i / n) * 2 * Math.PI;
+          base.push([a * Math.cos(t), b * Math.sin(t)]);
+        }
+      } else if (mode === 'rect') {
+        base.push([a, b], [-a, b], [-a, -b], [a, -b], [a, b]);
+      } else {
+        const ns = 30, na = 40;
+        for (let i = 0; i < ns; i++) base.push([-a / 2 + (a * i) / ns, -b]);
+        for (let i = 0; i < na; i++) {
+          const ang = -Math.PI / 2 + (Math.PI * i) / na;
+          base.push([a / 2 + b * Math.cos(ang), b * Math.sin(ang)]);
+        }
+        for (let i = 0; i < ns; i++) base.push([a / 2 - (a * i) / ns, b]);
+        for (let i = 0; i < na; i++) {
+          const ang = Math.PI / 2 + (Math.PI * i) / na;
+          base.push([-a / 2 + b * Math.cos(ang), b * Math.sin(ang)]);
+        }
+      }
+
+      const sinR = Math.sin(rot), cosR = Math.cos(rot);
+      return base.map(([x, y]) => [
+        cLat + (x * sinR + y * cosR) / mLat,
+        cLng + (x * cosR - y * sinR) / mLon,
+      ]);
+    }
+
+    function redrawPreview() {
+      const ring = genPreviewRing(curParams);
+      if (previewLayer) map.removeLayer(previewLayer);
+      if (ring.length >= 3) {
+        previewLayer = L.polygon(ring, {
+          color: '#38bdf8', weight: 2, dashArray: '6 4', fillOpacity: 0.08,
+        }).addTo(map);
+      }
+      const ctr = curParams.center || DEFAULT_CENTER;
+      centerMarker.setLatLng(ctr);
+      updateCoordLabel(Number(ctr[0]), Number(ctr[1]));
+    }
+
+    function setCampusView(campusObj, paramsObj) {
+      if (fenceLayer) { map.removeLayer(fenceLayer); fenceLayer = null; }
+      const fence = (campusObj && Array.isArray(campusObj.fence)) ? campusObj.fence : [];
+      if (fence.length >= 3) {
+        fenceLayer = L.polygon(fence, {
+          color: '#f59e0b', weight: 2, fillColor: '#f59e0b', fillOpacity: 0.1,
+        }).addTo(map);
+      }
+      if (paramsObj) {
+        curParams = Object.assign({}, curParams, paramsObj);
+      } else if (campusObj && campusObj.center) {
+        curParams.center = campusObj.center.slice();
+      }
+      redrawPreview();
+      if (fenceLayer) {
+        map.fitBounds(fenceLayer.getBounds(), { padding: [24, 24] });
+      } else if (curParams.center) {
+        map.setView(curParams.center, 17);
+      }
+    }
+
+    function setLiveTrack(points) {
+      if (liveLayer) { map.removeLayer(liveLayer); liveLayer = null; }
+      if (runnerMarker) { map.removeLayer(runnerMarker); runnerMarker = null; }
+      if (!Array.isArray(points) || !points.length) return;
+      const latlngs = points.map((p) => [Number(p[0]), Number(p[1])]);
+      liveLayer = L.polyline(latlngs, { color: '#22c55e', weight: 3.5 }).addTo(map);
+      const last = latlngs[latlngs.length - 1];
+      runnerMarker = L.circleMarker(last, {
+        radius: 6, color: '#ffffff', weight: 2, fillColor: '#22c55e', fillOpacity: 1,
+      }).addTo(map);
+    }
+
+    function notifyParentCenter(lat, lng) {
+      curParams.center = [Number(lat.toFixed(6)), Number(lng.toFixed(6))];
+      redrawPreview();
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'center_changed', center: curParams.center }, '*');
+      }
+    }
+
+    centerMarker.on('dragend', () => {
+      const ll = centerMarker.getLatLng();
+      notifyParentCenter(ll.lat, ll.lng);
+    });
+    map.on('click', (e) => notifyParentCenter(e.latlng.lat, e.latlng.lng));
+
+    document.getElementById('btnTile').addEventListener('click', () => {
+      if (useOsm) { map.removeLayer(osm); gaode.addTo(map); }
+      else { map.removeLayer(gaode); osm.addTo(map); }
+      useOsm = !useOsm;
+    });
+    document.getElementById('btnFit').addEventListener('click', () => {
+      if (fenceLayer) map.fitBounds(fenceLayer.getBounds(), { padding: [24, 24] });
+      else if (curParams.center) map.setView(curParams.center, 17);
+    });
+
+    window.addEventListener('message', (ev) => {
+      const d = ev.data || {};
+      if (d.type === 'set_campus') setCampusView(d.campus, d.params);
+      if (d.type === 'update_params') { curParams = Object.assign({}, curParams, d.params || {}); redrawPreview(); }
+      if (d.type === 'live_track') setLiveTrack(d.points || []);
+    });
+
+    // 独立打开时自动拉取当前学校配置
+    fetch('/campus').then((r) => r.json()).then((j) => {
+      if (j && j.ok && j.campuses && j.current) {
+        setCampusView(j.campuses[j.current], j.params);
+      }
+    }).catch(() => {});
+  </script>
+</body>
+</html>

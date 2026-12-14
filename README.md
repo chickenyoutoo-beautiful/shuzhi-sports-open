@@ -121,6 +121,15 @@ python scripts/check_secrets.py
 
 ---
 
+## 许可协议（禁止商用）
+
+本项目采用 **[PolyForm Noncommercial License 1.0.0](LICENSE)**（SPDX: `PolyForm-Noncommercial-1.0.0`）非商用软件许可协议：
+
+- **允许**：个人学习、研究、测试、自用、Fork 与分支二次开发、适配其他高校并以非商用方式分享（分发时须保留 `LICENSE` 与 `Required Notice`）。
+- **禁止**：任何形式的商业用途（包括但不限于代跑收费、售卖卡密/授权/激活码、付费部署、商业托管服务或集成至商业软件中），未经作者书面许可严禁商用。
+
+---
+
 ## 免责声明
 
 本项目仅用于 Android 自动化测试、UI 自动化框架（uiautomator2）、Xposed/LSPosed 定位与传感器机制学习以及跨版本适配研究。
